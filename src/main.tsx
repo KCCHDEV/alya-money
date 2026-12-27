@@ -1,6 +1,6 @@
 import { android } from './device'
 import { Check } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { Component, type ReactNode, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { dateKey, type Data } from './model'
 import { backupFile, loadSpace, read, slot, validate } from './store'
@@ -13,10 +13,15 @@ import './wallet.css'
 import './motion.css'
 import './mobile.css'
 import './deck.css'
+import './money.css'
+import './piggy.css'
+import './withdrawal.css'
+import './transfer.css'
+import { Feedback } from './feedback'
 
 function route(): Page {
   const page = location.hash.slice(1)
-  return Object.hasOwn(pages, page) ? (page as Page) : 'home'
+  return Object.prototype.hasOwnProperty.call(pages, page) ? (page as Page) : 'home'
 }
 function App() {
   const [space, setSpace] = useState(loadSpace)
@@ -24,12 +29,7 @@ function App() {
   const [today, setToday] = useState(() => dateKey())
   const [dark, setDark] = useState(() => read('alya:theme') === 'dark')
   const [masked, setMasked] = useState(() => read('alya:mask') === 'yes')
-  const [modal, setModal] = useState<Modal | null>(() =>
-    space.data.pending && page === 'home' ? { type: 'pending' } : null,
-  )
-  useEffect(() => {
-    if (!space.data.pending && !space.invalid) android?.clearRecipient()
-  }, [space.data.pending?.id, space.invalid])
+  const [modal, setModal] = useState<Modal | null>(null)
   const [toast, setToast] = useState('')
   const [warning, setWarning] = useState('')
   const timer = useRef<number>()
@@ -39,11 +39,13 @@ function App() {
     timer.current = window.setTimeout(() => setToast(''), 3500)
   }
   function open(value: Modal | null) {
+    if (value) setToast('')
     setWarning('')
     setModal(value)
   }
   function go(next: Page) {
     open(null)
+    setToast('')
     location.hash = next
     setPage(next)
   }
@@ -149,6 +151,7 @@ function App() {
         },
       }}
     >
+      {page === 'home' && <Feedback />}
       <Header />
       <main className="page-home">
         {space.invalid ? (
@@ -181,6 +184,7 @@ function App() {
       </main>
       {page !== 'home' && !space.invalid && (
         <Details key={page} page={page}>
+          <Feedback />
           {message}
         </Details>
       )}
@@ -190,7 +194,26 @@ function App() {
   )
 }
 
-createRoot(document.getElementById('root')!).render(<App />)
+class AppBoundary extends Component<{ children: ReactNode }> {
+  state = { failed: false }
+  static getDerivedStateFromError() { return { failed: true } }
+  render() {
+    if (!this.state.failed) return this.props.children
+    return (
+      <main role="alert" style={{ padding: '15vh 24px', textAlign: 'center' }}>
+        <h2>ALYA Money เปิดหน้านี้ไม่ได้</h2>
+        <p>ลองเปิดใหม่ หรืออัปเดต Android System WebView หากยังพบปัญหา</p>
+        <p>ข้อมูลที่บันทึกไว้ยังอยู่ในเครื่องนี้</p>
+        <button className="btn primary" onClick={() => {
+          history.replaceState(null, '', location.pathname)
+          location.reload()
+        }}>เปิดหน้าแรกอีกครั้ง</button>
+      </main>
+    )
+  }
+}
+
+createRoot(document.getElementById('root')!).render(<AppBoundary><App /></AppBoundary>)
 
 if (!android && import.meta.env.PROD && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(() => console.warn('เปิดโหมดออฟไลน์ไม่ได้'))

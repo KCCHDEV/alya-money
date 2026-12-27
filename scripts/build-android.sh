@@ -48,5 +48,6 @@ java -jar "$tools/lib/apksigner.jar" sign --ks "$keyfile" --ks-pass "file:$passw
   --v4-signing-enabled false --out "$work/signed.apk" "$work/aligned.apk"
 java -jar "$tools/lib/apksigner.jar" verify --verbose "$work/signed.apk"
 "$tools/zipalign" -c 4 "$work/signed.apk"
+java scripts/VerifyApkAssets.java "$work/signed.apk" dist
 cp "$work/signed.apk" "$out/ALYA-Money.apk"
 echo "APK $out/ALYA-Money.apk"

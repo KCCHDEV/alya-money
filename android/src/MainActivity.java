@@ -2,6 +2,7 @@ package dev.kcch.alya.money;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -67,11 +68,22 @@ public final class MainActivity extends Activity {
         settings.setBlockNetworkLoads(true);
         settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
         settings.setMediaPlaybackRequiresUserGesture(false);
-        web.setWebViewClient(new LocalContent(getAssets()));
+        web.setWebViewClient(new LocalContent(getAssets(), this::showLoadError));
         web.setWebChromeClient(new Chrome());
         // Only packaged resources can execute. No external navigation, frames or Internet permission.
         web.addJavascriptInterface(new Device(), "AlyaAndroid");
         web.loadUrl(LocalContent.START);
+    }
+
+    private void showLoadError() {
+        if (isDestroyed() || isFinishing()) return;
+        new AlertDialog.Builder(this)
+                .setTitle("เปิด ALYA Money ไม่ได้")
+                .setMessage("โหลดหน้าแรกจากเครื่องไม่สำเร็จ ลองเปิดใหม่หรืออัปเดต Android System WebView")
+                .setPositiveButton("ลองอีกครั้ง", (dialog, which) -> web.loadUrl(LocalContent.START))
+                .setNegativeButton("ปิดแอป", (dialog, which) -> finish())
+                .setCancelable(false)
+                .show();
     }
 
     @Override protected void onPause() {
@@ -218,12 +230,18 @@ public final class MainActivity extends Activity {
             }
             return;
         }
+        // Never replace a failed direct handoff with an empty app launch.
+        // Publishing a QR to the gallery requires the separate album choice.
+        if (direct || qr == null) {
+            report("unavailable");
+            return;
+        }
         Intent launch = getPackageManager().getLaunchIntentForPackage(target);
         if (launch != null) {
             try {
                 startActivity(launch);
-                if (direct) report("opened");
-                else report("album");
+                report("album");
+                message("เลือกสแกนจ่าย → รูปภาพ → QR ล่าสุดในอัลบั้ม ALYA");
                 return;
             } catch (ActivityNotFoundException | SecurityException unavailable) {
                 // The bank may be removed, restricted or disabled.
@@ -242,14 +260,9 @@ public final class MainActivity extends Activity {
             try {
                 BankApps.Route send = direct && !viewOnly ? BankApps.route(this, target, false) : null;
                 BankApps.Route route = direct && send == null ? BankApps.route(this, target, true) : send;
-                // A launcher-only app gets neither a file grant nor a public album copy.
-                Uri saved;
-                if (direct && target != null && route == null) {
-                    image.clear();
-                    saved = null;
-                } else {
-                    saved = image.save(png, direct || target == null, route != null && route.jpeg);
-                }
+                // Keep the previous QR intact if this app lost its direct route.
+                Uri saved = direct && target != null && route == null
+                        ? null : image.save(png, direct || target == null, route != null && route.jpeg);
                 runOnUiThread(() -> {
                     if (generation != token || isDestroyed()) return;
                     sending = false;
@@ -271,6 +284,26 @@ public final class MainActivity extends Activity {
     }
 
     public final class Device {
+        // A short link identifies an existing destination. Do not give it to a
+        // browser/chooser, parse it as an intent, or retry a failed dispatch.
+        @JavascriptInterface public void openTrueMoneyLink(String raw) {
+            runOnUiThread(() -> {
+                if (isDestroyed() || isFinishing()) return;
+                boolean opened = false;
+                try {
+                    Intent link = BankApps.trueMoneyLink(raw);
+                    if (!sending && hasWindowFocus() && link != null && BankApps.accepts(MainActivity.this, link)) {
+                        startActivity(link);
+                        opened = true;
+                    }
+                } catch (ActivityNotFoundException | SecurityException unavailable) {
+                    // TrueMoney may have been removed or restricted since the check.
+                }
+                web.evaluateJavascript("window.dispatchEvent(new CustomEvent('alya-truemoney-link',{detail:"
+                        + opened + "}))", null);
+            });
+        }
+
         @JavascriptInterface public String capability(String bank) {
             return BankApps.capability(MainActivity.this, bank);
         }

@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import { ChevronsUp, Sparkle, Wifi } from 'lucide-react'
 import type { Entry } from './model'
+import { effect } from './feedback'
 import { lockAxis, readyToThrow, swipeStep, type Axis } from './walletGesture'
 
 type WalletName = NonNullable<Entry['wallet']>
@@ -41,7 +42,7 @@ function pose(distance: number, lift = 0, drift = 0) {
     opacity: Math.max(0, 1 - far * (0.34 + power * 0.56) - Math.max(0, Math.abs(distance) - 1) * 0.66),
   }
 }
-export function WalletFace({ name }: { name: WalletName }) {
+export function WalletFace({ name, children }: { name: WalletName; children?: ReactNode }) {
   return (
     <span className="leather" aria-hidden="true">
       <span className="wallet-lining" />
@@ -50,6 +51,7 @@ export function WalletFace({ name }: { name: WalletName }) {
         <b>{name}</b>
         <Wifi />
       </span>
+      {children}
       <span className="wallet-pocket">
         <span className="wallet-foil">
           <Sparkle fill="currentColor" /> ALYA
@@ -65,6 +67,7 @@ export function WalletFace({ name }: { name: WalletName }) {
 
 export function WalletDeck({
   choices,
+  palette,
   bank,
   step,
   onDrop,
@@ -72,6 +75,7 @@ export function WalletDeck({
   setFlying,
 }: {
   choices: WalletName[]
+  palette: Map<string, string>
   bank: WalletName
   step: (by: number) => void
   onDrop: () => boolean
@@ -86,7 +90,7 @@ export function WalletDeck({
   const [liftState, setLiftState] = useState<'rest' | 'lifting' | 'ready'>('rest')
   const index = choices.indexOf(bank)
   const multiple = choices.length > 1
-  const slots = multiple ? [-2, -1, 0, 1, 2] : [0]
+  const slots = !multiple ? [0] : choices.length < 4 ? [-1, 0, 1] : [-2, -1, 0, 1, 2]
 
   function panels() {
     return Array.from(deck.current!.querySelectorAll<HTMLElement>('[data-slot]'))
@@ -139,6 +143,7 @@ export function WalletDeck({
       if (!onDrop()) settle()
       return
     }
+    effect('zip')
     setFlying(true)
     const distance = card.getBoundingClientRect().bottom + 24
     const origin = card.style.transform
@@ -190,6 +195,9 @@ export function WalletDeck({
     start.current = undefined
     if (e.type === 'pointerup') {
       const dx = e.clientX - drag.x
+      if (drag.center && !drag.axis && Math.hypot(dx, e.clientY - drag.y) < 9) {
+        return launch()
+      }
       if (drag.axis === 'lift' && readyToThrow(dx, e.clientY - drag.y)) return launch()
       if (drag.axis === 'swipe' && multiple) {
         const direction = swipeStep(dx, drag.width, e.timeStamp - drag.time)
@@ -203,10 +211,10 @@ export function WalletDeck({
     <div className="toss-stage" data-lift={liftState}>
       <div className="toss-target">
         <ChevronsUp strokeWidth={2.3} />
-        โยนขึ้นเพื่อเลือกกระเป๋า
+        แตะหรือโยนขึ้นเพื่อบันทึก
       </div>
       <div className="release-hint" role="status">
-        {liftState === 'ready' ? 'ปล่อยเพื่อเลือกกระเป๋า' : ''}
+        {liftState === 'ready' ? 'ปล่อยเพื่อบันทึก' : ''}
       </div>
       <div
         ref={deck}
@@ -232,7 +240,7 @@ export function WalletDeck({
       >
         {slots.map((slot) => {
           const name = choices[(index + slot + choices.length) % choices.length]
-          const style = { '--leather': colors[name], ...pose(slot) } as CSSProperties
+          const style = { '--leather': palette.get(name) ?? colors[name], ...pose(slot) } as CSSProperties
           const face = <WalletFace name={name} />
           return slot !== 0 ? (
             <div key={slot} data-slot={slot} style={style} className="deck-neighbor" aria-hidden="true">
@@ -245,8 +253,9 @@ export function WalletDeck({
               data-slot={0}
               style={style}
               className="wallet-card"
-              aria-label={'โยนกระเป๋า ' + bank + ' ขึ้นเพื่อเลือก'}
+              aria-label={'โยนกระเป๋า ' + bank + ' ขึ้นเพื่อบันทึก'}
               aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp"
+              onClick={e => { if (!e.detail && !flying) launch() }}
               onKeyDown={(e) => {
                 if (start.current || flight.current || flying || e.repeat) return
                 if (e.key === 'ArrowUp') launch()

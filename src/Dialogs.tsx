@@ -3,12 +3,10 @@ import {
   CalendarDays,
   ChevronLeft,
   PenLine,
-  QrCode,
   Tags,
   Target,
   ArrowRight,
   ChevronRight,
-  ScanLine,
   Search,
   Trash2,
   WalletCards,
@@ -16,10 +14,13 @@ import {
 } from 'lucide-react'
 import {
   byMonth,
+  cash,
+  walletBooks,
   byTime,
   expenses,
   incomes,
-  isTransfer,
+  isSavingsEntry,
+  entryKinds,
   kinds,
   money,
   satang,
@@ -37,8 +38,9 @@ import {
 } from './model'
 import { saveImage } from './device'
 import { Wallet } from './Wallet'
-import { Scanner } from './Scanner'
-import { bahtToSatang, parsePromptPay, payeeLabel } from './promptpay'
+import { WalletTransfer, TransferDetails } from './WalletTransfer'
+import { PurseForm } from './Purses'
+import { celebrate } from './feedback'
 import { validate } from './store'
 import { commitWithImages, readSlip } from './receipts'
 import { Art, Empty, pages, useApp, type ArtName, type Modal, type Page } from './shared'
@@ -61,8 +63,6 @@ const lists = {
   note: 'notes',
 } as const
 const titles = {
-  scan: 'ตรวจสอบรายการจ่าย',
-  pending: 'รอแนบสลิป',
   search: 'ค้นหา',
   alerts: 'การแจ้งเตือน',
   import: 'กู้คืนข้อมูล',
@@ -210,79 +210,6 @@ function ChooseWallet() {
   )
 }
 
-function ScanReview({
-  qr,
-  rescan,
-  advance,
-}: {
-  qr: string
-  rescan: () => void
-  advance: (entry: Entry) => void
-}) {
-  const { today } = useApp()
-  const recipient = parsePromptPay(qr)
-  const bill = recipient.type === 'bill'
-  const description = bill ? 'จ่ายบิล' : 'จ่ายพร้อมเพย์'
-  function review(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const el = e.currentTarget
-    const amountInput = el.elements.namedItem('amount') as HTMLInputElement
-    const amount = recipient.amount ?? bahtToSatang(amountInput.value)
-    if (!amount) {
-      amountInput.setCustomValidity('ระบุยอดเป็นบาท ทศนิยมไม่เกินสองตำแหน่ง')
-      amountInput.reportValidity()
-      return
-    }
-    const values = new FormData(el)
-    advance({
-      id: uid(),
-      kind: 'expense',
-      date: today,
-      amount,
-      title: String(values.get('title') ?? '').trim() || description,
-      category: String(values.get('category')),
-    })
-  }
-  return (
-    <form className="fields new-entry scan-review" onSubmit={review}>
-      <div className="entry-receiver">
-        <QrCode size={24} />
-        <div>
-          <small>{bill ? 'ผู้รับชำระบิล' : 'ผู้รับพร้อมเพย์'}</small>
-          <b>{payeeLabel(recipient)}</b>
-        </div>
-        <button type="button" className="link" onClick={rescan}>
-          <ScanLine size={18} />
-          สแกนใหม่
-        </button>
-      </div>
-      <div className="entry-amount">
-        <Amount
-          label={recipient.amount ? 'ยอดจาก QR (บาท)' : 'ระบุยอดที่ต้องการจ่าย (บาท)'}
-          locked={!!recipient.amount}
-          value={recipient.amount}
-        />
-        <small>ตรวจชื่อผู้รับและยอดในแอปที่ใช้จ่ายก่อนยืนยัน</small>
-      </div>
-      <label>
-        <PenLine aria-hidden />
-        ชื่อรายการในบัญชี
-        <input name="title" defaultValue={description} placeholder={description} maxLength={100} />
-      </label>
-      <label>
-        <Tags aria-hidden />
-        หมวดหมู่
-        <select name="category" defaultValue={bill ? 'บิลและบริการ' : 'อื่น ๆ'}>
-          {expenses.map((c) => (
-            <option key={c}>{c}</option>
-          ))}
-        </select>
-      </label>
-      <ChooseWallet />
-    </form>
-  )
-}
-
 function EditorForm({ modal: m, advance }: { modal: Editor; advance: (value: Entry) => void }) {
   const { data, open, today, commit, masked } = useApp()
   const [deleting, setDeleting] = useState(false)
@@ -291,10 +218,10 @@ function EditorForm({ modal: m, advance }: { modal: Editor; advance: (value: Ent
   )
   const [goalId, setGoalId] = useState(
     m.type === 'entry'
-      ? ((m.value && isTransfer(m.value.kind) ? m.value.category : m.goalId) ?? data.goals[0]?.id)
+      ? ((m.value && isSavingsEntry(m.value.kind) ? m.value.category : m.goalId) ?? data.goals[0]?.id)
       : '',
   )
-  const transfer = m.type === 'entry' && isTransfer(kind)
+  const transfer = m.type === 'entry' && isSavingsEntry(kind)
   const newEntry = m.type === 'entry' && !m.value
   const noun = nouns[m.type]
   function submit(evt: FormEvent<HTMLFormElement>) {
@@ -311,6 +238,7 @@ function EditorForm({ modal: m, advance }: { modal: Editor; advance: (value: Ent
     let title = get('title')
     if (transfer && !title)
       title = (kinds[kind] + ' · ' + data.goals.find((g) => g.id === goalId)?.title).slice(0, 100)
+    if (newEntry && !title) title = get('category')
     if (m.type !== 'budget' && !title) {
       const input = element.elements.namedItem('title') as HTMLInputElement
       input.setCustomValidity('กรุณากรอกชื่อ' + noun)
@@ -321,11 +249,11 @@ function EditorForm({ modal: m, advance }: { modal: Editor; advance: (value: Ent
     switch (m.type) {
       case 'entry':
         if (newEntry) {
-          advance({ id, title, date, kind, amount, category: get('category') })
+          advance({ id, title, date, kind, amount, category: get('category'), wallet: m.wallet })
           return
         }
         next.entries = upsert(data.entries, {
-          wallet: m.value?.wallet,
+          wallet: get('wallet') || m.value?.wallet,
           id,
           title,
           date,
@@ -353,7 +281,7 @@ function EditorForm({ modal: m, advance }: { modal: Editor; advance: (value: Ent
         })
         break
       case 'goal':
-        next.goals = upsert(data.goals, { id, title, target: amount })
+        next.goals = upsert(data.goals, { id, title, target: amount, deadline: get('deadline') || undefined })
         break
       case 'habit':
         next.habits = upsert(data.habits, { id, title, days: m.value?.days ?? [] })
@@ -362,7 +290,10 @@ function EditorForm({ modal: m, advance }: { modal: Editor; advance: (value: Ent
         next.notes = upsert(data.notes, { id, title, date, body: get('body') })
         break
     }
-    if (commit(next, 'บันทึก' + noun + 'แล้ว')) open(null)
+    if (commit(next, 'บันทึก' + noun + 'แล้ว')) {
+      open(null)
+      if (m.type === 'goal') celebrate(true)
+    }
   }
   function remove() {
     const list = lists[m.type]
@@ -375,6 +306,9 @@ function EditorForm({ modal: m, advance }: { modal: Editor; advance: (value: Ent
       : undefined
   const [entryDate, setEntryDate] = useState(day)
   const goalRequired = transfer && !data.goals.length
+  const goal = transfer && data.goals.find(g => g.id === goalId)
+  const balance = goal ? savings(data.entries, goal.id) : 0
+  const remaining = goal ? goal.target - balance : 0
   const defaultCategory = m.type === 'entry' && kind === m.value?.kind ? m.value.category : undefined
   return (
     <form onSubmit={submit} className={newEntry ? 'fields new-entry' : 'fields'}>
@@ -385,10 +319,10 @@ function EditorForm({ modal: m, advance }: { modal: Editor; advance: (value: Ent
             aria-hidden="true"
             className="selected-kind"
             style={{
-              transform: 'translateX(calc((100% + 3px) * ' + Object.keys(kinds).indexOf(kind) + '))',
+              transform: 'translateX(calc((100% + 3px) * ' + Object.keys(entryKinds).indexOf(kind) + '))',
             }}
           />
-          {(Object.keys(kinds) as Kind[]).map((k) => (
+          {(Object.keys(entryKinds) as Kind[]).map((k) => (
             <button type="button" aria-pressed={kind === k} key={k} onClick={() => setKind(k)}>
               {kinds[k]}
             </button>
@@ -406,21 +340,30 @@ function EditorForm({ modal: m, advance }: { modal: Editor; advance: (value: Ent
         <>
           {m.type === 'entry' && (
             <div className="entry-amount">
-              <Amount value={m.value?.amount} />
-              {newEntry && <small>บันทึกในบัญชีส่วนตัวเท่านั้น</small>}
+              <Amount value={m.value?.amount ?? m.preset} />
+              {newEntry && <div className="quick-sum" aria-label="เพิ่มจำนวนเงิน">
+                {[50, 100, 500, 1000, 0].map(increment => (
+                  <button key={increment} type="button" onClick={event => {
+                    const input = event.currentTarget.form?.elements.namedItem('amount') as HTMLInputElement
+                    const current = input.valueAsNumber
+                    input.value = increment ? String((Math.max(0, satang(String(current || 0))) + increment * 100) / 100) : ''
+                    input.dispatchEvent(new Event('input', { bubbles: true }))
+                  }}>{increment ? '+' + increment.toLocaleString('en-US') : 'ล้าง'}</button>
+                ))}
+              </div>}
             </div>
           )}
           {m.type !== 'budget' && (
             <label>
               {newEntry && <PenLine aria-hidden />}
               {m.type === 'note' ? 'หัวข้อ' : 'ชื่อ' + noun}
-              {transfer && ' (ไม่บังคับ)'}
+              {(transfer || newEntry) && ' (ไม่บังคับ)'}
               <input
                 data-focus
                 name="title"
                 onInput={(e) => e.currentTarget.setCustomValidity('')}
-                placeholder={transfer ? 'ใช้ชื่อเป้าหมายอัตโนมัติ' : 'กรอกชื่อ' + noun}
-                required={!transfer}
+                placeholder={transfer ? 'ใช้ชื่อเป้าหมายอัตโนมัติ' : newEntry ? 'เว้นว่างเพื่อใช้ชื่อหมวดหมู่' : 'กรอกชื่อ' + noun}
+                required={!transfer && !newEntry}
                 maxLength={100}
                 defaultValue={m.value?.title}
               />
@@ -441,10 +384,16 @@ function EditorForm({ modal: m, advance }: { modal: Editor; advance: (value: Ent
                       ))}
                     </select>
                   </label>
-                  <small>
-                    เงินออมปัจจุบัน {masked ? '••••' : money(savings(data.entries, goalId))} ·
-                    การโอนนี้ไม่นับเป็นรายรับหรือรายจ่าย
-                  </small>
+                  <div className="goal-balance">
+                    <small>ออมแล้ว {masked ? '••••' : money(balance)}</small>
+                    {newEntry && kind === 'save' && remaining > 0 && !masked && (
+                      <button type="button" className="link" onClick={event => {
+                        const input = event.currentTarget.form!.elements.namedItem('amount') as HTMLInputElement
+                        input.value = String(remaining / 100)
+                        input.dispatchEvent(new Event('input', { bubbles: true }))
+                      }}>เติมให้ครบ {money(remaining)} <Target size={15} /></button>
+                    )}
+                  </div>
                 </>
               ) : (
                 <label>
@@ -458,6 +407,13 @@ function EditorForm({ modal: m, advance }: { modal: Editor; advance: (value: Ent
                 </label>
               )}
             </>
+          )}
+          {m.type === 'entry' && m.value && !m.value.receipt && (
+            <label>กระเป๋า
+              <select name="wallet" defaultValue={m.value.wallet ?? cash}>
+                {walletBooks(data).map(w => <option key={w.name}>{w.name}</option>)}
+              </select>
+            </label>
           )}
           {day && (
             <label>
@@ -513,7 +469,13 @@ function EditorForm({ modal: m, advance }: { modal: Editor; advance: (value: Ent
               <Amount label="วงเงินต่อเดือน (บาท)" value={m.value?.limit} />
             </>
           )}
-          {m.type === 'goal' && <Amount label="ยอดเป้าหมาย (บาท)" value={m.value?.target} />}
+          {m.type === 'goal' && <>
+            <Amount label="ยอดเป้าหมาย (บาท)" value={m.value?.target} />
+            <label>อยากออมครบวันที่ (ไม่บังคับ)
+              <input name="deadline" type="date" max="9999-12-31" defaultValue={m.value?.deadline} />
+            </label>
+            <small>ใส่วันที่เพื่อดูว่าควรเก็บวันละเท่าไหร่</small>
+          </>}
           {m.type === 'note' && (
             <label>
               ข้อความ
@@ -608,7 +570,8 @@ function Find({ search }: { search: boolean }) {
         add({
           title: value.title,
           info:
-            (isTransfer(value.kind) ? kinds[value.kind] : value.category) +
+            (value.kind === 'transfer' ? value.wallet + ' → ' + value.toWallet
+              : isSavingsEntry(value.kind) ? kinds[value.kind] : value.category) +
             ' · ' +
             thaiDate(value.date) +
             (masked ? '' : ' · ' + money(value.amount)),
@@ -669,34 +632,34 @@ function Find({ search }: { search: boolean }) {
 export function Dialogs({ modal: m, warning }: { modal: Modal; warning: string }) {
   const { data, open, commit } = useApp()
   const [draft, setDraft] = useState<Entry>()
-  const [picked, setPicked] = useState<Entry['wallet']>()
-  const [qr, setQR] = useState('')
-  const [scanning, setScanning] = useState(false)
-  const pending = m.type === 'pending' || (m.type === 'scan' && !!data.pending)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   function advance(entry: Entry) {
     try {
       validate({ ...data, entries: [entry, ...data.entries] })
-      if (qr && data.pending)
-        throw new Error('มีรายการรอแนบสลิปอยู่ เปิดรายการเดิมจากเมนูกระเป๋าเงินก่อนจ่ายอีกครั้ง')
       setError('')
-      setPicked(undefined)
       setDraft(entry)
     } catch (e) {
       setError((e as Error).message)
     }
   }
-  function receiveQR(raw: string) {
-    setPicked(undefined)
-    setQR(raw)
-    setScanning(false)
-    setDraft(undefined)
-    setError('')
-  }
-  if (m.type === 'scan' && !pending && !qr) return <Scanner close={() => open(null)} accept={receiveQR} />
+  if (m.type === 'transfer') return (
+    <Frame title={kinds.transfer} screen="transfer">
+      <WalletTransfer initial={m} />
+      {warning && <p className="negative" role="alert">{warning}</p>}
+    </Frame>
+  )
+  if (m.type === 'entry' && m.value?.kind === 'transfer') return (
+    <Frame title="รายละเอียดการโอน" screen="basic">
+      <TransferDetails entry={m.value} />
+      {warning && <p className="negative" role="alert">{warning}</p>}
+    </Frame>
+  )
+  const piggy = draft && isSavingsEntry(draft.kind)
+  const posted = !!piggy && data.entries.some(e => e.id === draft.id)
   let content: ReactNode
-  if (m.type === 'search' || m.type === 'alerts') content = <Find search={m.type === 'search'} />
+  if (m.type === 'purse') content = <PurseForm original={m.original} />
+  else if (m.type === 'search' || m.type === 'alerts') content = <Find search={m.type === 'search'} />
   else if (m.type === 'import')
     content = (
       <>
@@ -731,46 +694,21 @@ export function Dialogs({ modal: m, warning }: { modal: Modal; warning: string }
   else
     content = (
       <>
-        {!pending && (
-          <div hidden={!!draft}>
-            {m.type === 'scan' ? (
-              <ScanReview key={qr} qr={qr} advance={advance} rescan={() => setScanning(true)} />
-            ) : (
-              <EditorForm modal={m as Editor} advance={advance} />
-            )}
-          </div>
-        )}
-        {(draft || pending) && <Wallet draft={draft} qr={qr} picked={picked} pick={setPicked} />}
-        {scanning && <Scanner close={() => setScanning(false)} accept={receiveQR} />}
+        <div hidden={!!draft}>
+          <EditorForm modal={m as Editor} advance={advance} />
+        </div>
+        {draft && <Wallet draft={draft} posted={posted} />}
       </>
     )
-  const title =
-    m.type in titles
+  const title = m.type === 'purse' ? (m.original ? 'แก้ไขกระเป๋า' : 'เพิ่มกระเป๋า')
+    : m.type in titles
       ? titles[m.type as keyof typeof titles]
       : ((m as Editor).value ? 'แก้ไข' : 'เพิ่ม') + nouns[m.type as Editor['type']]
   return (
     <Frame
-      title={pending ? 'รอแนบสลิป' : picked ? 'ยืนยันรายการ' : draft ? 'เลือกกระเป๋า' : title}
-      screen={
-        pending
-          ? 'receipt'
-          : picked
-            ? 'confirm'
-            : draft
-              ? 'wallet'
-              : m.type === 'scan' || (m.type === 'entry' && !m.value)
-                ? 'entry'
-                : 'basic'
-      }
-      back={
-        draft && !pending
-          ? () => {
-              if (picked) setPicked(undefined)
-              else setDraft(undefined)
-              setError('')
-            }
-          : undefined
-      }
+      title={draft?.kind === 'withdraw' ? 'ถอนเงินออม' : piggy ? 'หยอดกระปุก' : draft ? 'เลือกกระเป๋า' : title}
+      screen={piggy ? 'piggy' : draft ? 'wallet' : m.type === 'entry' && !m.value ? 'entry' : 'basic'}
+      back={draft && !posted ? () => { setDraft(undefined); setError('') } : undefined}
     >
       {content}
       {error && (

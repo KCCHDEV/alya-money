@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import {
+  ArrowRightLeft,
   BookOpen,
   BriefcaseBusiness,
   BusFront,
@@ -26,11 +27,15 @@ import {
   expenses,
   incomes,
   incoming,
-  isTransfer,
+  inWallet,
+  isSavingsEntry,
   kinds,
   money,
   monthOf,
   savings,
+  savingPlan,
+  cash,
+  walletBooks,
   spent,
   summary,
   sumKind,
@@ -113,13 +118,32 @@ export function Metrics({ day }: { day?: string }) {
   )
 }
 
-export function EntryRows({ rows }: { rows: Entry[] }) {
+export function EntryRows({ rows, wallet }: { rows: Entry[]; wallet?: string }) {
   const { open, data, masked, today } = useApp()
   return (
     <div className="entry-rows">
       {rows.length === 0 && <Empty art="Money">ยังไม่มีรายการในช่วงนี้</Empty>}
       {rows.map((e) => {
-        const transfer = isTransfer(e.kind)
+        if (e.kind === 'transfer') {
+          const received = wallet && wallet === e.toWallet
+          const sign = !wallet ? '' : received ? '+' : '−'
+          const title = wallet ? (received ? 'รับจาก ' + e.wallet : 'โอนไป ' + e.toWallet) : e.title
+          return (
+            <button className="entry-row" key={e.id} onClick={() => open({ type: 'entry', value: e })}>
+              <span className="category blue"><ArrowRightLeft size={20}/></span>
+              <span className="row-title">
+                <b>{title}</b>
+                <small>
+                  <span className="mobile-date">{e.date === today ? 'วันนี้' : thaiDate(e.date)} · </span>
+                  {wallet ? kinds.transfer : e.wallet + ' → ' + e.toWallet}
+                </small>
+              </span>
+              <span className="row-date">{e.date === today ? 'วันนี้' : thaiDate(e.date)}</span>
+              <strong className="blue-text">{masked ? '••••' : sign + money(e.amount, true)}</strong>
+            </button>
+          )
+        }
+        const transfer = isSavingsEntry(e.kind)
         const category = transfer ? data.goals.find((g) => g.id === e.category)?.title : e.category
         return (
           <button className="entry-row" key={e.id} onClick={() => open({ type: 'entry', value: e })}>
@@ -128,15 +152,14 @@ export function EntryRows({ rows }: { rows: Entry[] }) {
               <b>{e.title}</b>
               <small>
                 <span className="mobile-date">{e.date === today ? 'วันนี้' : thaiDate(e.date)} · </span>
-                {e.wallet && !e.receipt && e.wallet + ' · '}
+                {!e.receipt && (e.wallet ?? cash) + ' · '}
                 {e.receipt && (
                   <span className="slip-mark">
                     <Receipt size={13} />
                     สลิป · {e.receipt.bank} ·{' '}
                   </span>
                 )}
-                {transfer ? kinds[e.kind] + ' · ' : ''}
-                {category}
+                {transfer && e.title === kinds[e.kind] + ' · ' + category ? 'เงินออม' : category}
               </small>
             </span>
             <span className="row-date">{e.date === today ? 'วันนี้' : thaiDate(e.date)}</span>
@@ -166,15 +189,16 @@ export function Ledger() {
   const { data, today, open } = useApp()
   const [day, setDay] = useState(today)
   const [filter, setFilter] = useState('all')
+  const [wallet, setWallet] = useState('')
   const [text, setText] = useState('')
   const rows = byMonth(data.entries, day)
     .filter(
       (e) =>
+        (!wallet || inWallet(e, wallet)) &&
         (filter === 'all' || e.kind === filter) &&
         (
-          e.title +
-          ' ' +
-          (isTransfer(e.kind) ? data.goals.find((g) => g.id === e.category)?.title : e.category)
+          e.title + ' ' + (e.wallet ?? cash) + ' ' + (e.toWallet ?? '') + ' ' +
+          (isSavingsEntry(e.kind) ? data.goals.find((g) => g.id === e.category)?.title : e.category)
         )
           .toLowerCase()
           .includes(text.trim().toLowerCase()),
@@ -197,6 +221,10 @@ export function Ledger() {
               onChange={(e) => setText(e.target.value)}
             />
           </label>
+          <select aria-label="กรองกระเป๋า" value={wallet} onChange={e => setWallet(e.target.value)}>
+            <option value="">ทุกกระเป๋า</option>
+            {walletBooks(data).map(w => <option key={w.name}>{w.name}</option>)}
+          </select>
           <select aria-label="ประเภทรายการ" value={filter} onChange={(e) => setFilter(e.target.value)}>
             <option value="all">ทุกประเภท</option>
             {Object.entries(kinds).map(([k, v]) => (
@@ -206,7 +234,7 @@ export function Ledger() {
             ))}
           </select>
         </div>
-        <EntryRows rows={rows} />
+        <EntryRows rows={rows} wallet={wallet} />
       </section>
     </>
   )
@@ -279,20 +307,32 @@ export function Budgets() {
 }
 
 export function Goals() {
-  const { data, open, masked } = useApp()
-  const rows = data.entries.filter((e) => isTransfer(e.kind)).sort(byDate)
+  const { data, open, masked, today } = useApp()
+  const rows = data.entries.filter((e) => isSavingsEntry(e.kind)).sort(byDate)
   return (
     <>
       <PageHead page="goals" action={['เพิ่มเป้าหมาย', () => open({ type: 'goal' })]} />
-      {!data.goals.length && <Empty art="Money">สร้างเป้าหมายแรก แล้วโอนเงินจากยอดคงเหลือมาเก็บออม</Empty>}
+      <div className="vault-banner">
+        <div>
+          <small>เงินออมทั้งหมด</small>
+          <strong key={savings(rows)}>{masked ? '••••' : money(savings(rows), true)}</strong>
+          <span>สำเร็จ {data.goals.filter(g => savings(rows, g.id) >= g.target).length} จาก {data.goals.length} เป้าหมาย</span>
+        </div>
+        <div className="vault-art" aria-hidden="true">
+          <i>฿</i>
+          <Art name="pig" size={85} />
+        </div>
+      </div>
+      {!data.goals.length && <Empty art="Money">ตั้งเป้าหมายแรก แล้วเริ่มเก็บเงินทีละนิด</Empty>}
       <div className="tiles">
         {data.goals.map((g) => {
           const amount = savings(rows, g.id)
+          const plan = savingPlan(g, amount, today)
           return (
-            <section key={g.id} className="panel padded">
+            <section key={g.id} className="panel padded saving-card">
               <div className="spread">
                 <h2>
-                  <Art name="pig" size={42} />
+                  <Art name={amount >= g.target ? "star" : "gift"} size={39} />
                   {g.title}
                 </h2>
                 <button
@@ -305,10 +345,18 @@ export function Goals() {
               </div>
               <div className="spread">
                 <b>{masked ? '••••' : money(amount) + ' / ' + money(g.target)}</b>
-                <small>{Math.round((amount / g.target) * 100)}%</small>
+                <small>{Math.min(100, Math.floor((amount / g.target) * 100))}%</small>
               </div>
               <Progress value={amount / g.target} color={amount >= g.target ? 'var(--green)' : undefined} />
-              {amount >= g.target && <strong className="positive">ถึงเป้าหมายแล้ว!</strong>}
+              {!plan.left ? <strong className="positive">ถึงเป้าหมายแล้ว!</strong> : (
+                <div className="pace">
+                  <b>อีก {masked ? '••••' : money(plan.left, true)} ถึงเป้าหมาย</b>
+                  {g.deadline && <small>{plan.days ? 'ภายใน ' + thaiDate(g.deadline) + ' · เหลือ ' + plan.days + ' วัน' : 'ครบกำหนดแล้ว · ปรับวันได้ที่แก้ไข'}</small>}
+                  {plan.daily && <button className="link" onClick={() => open({ type:'entry', kind:'save', goalId:g.id, preset:plan.daily })}>
+                    ออมวันนี้ {masked ? '••••' : money(plan.daily, true)} →
+                  </button>}
+                </div>
+              )}
               <div className="actions">
                 <button
                   className="btn primary"

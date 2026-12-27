@@ -1,5 +1,4 @@
 import qrcode from 'qrcode-generator'
-import { parsePromptPay } from './promptpay'
 
 export async function decodeQR(pixels: ImageData) {
   const jsQR = (await import('jsqr')).default
@@ -34,10 +33,10 @@ async function loadImage(file: File) {
     URL.revokeObjectURL(img.src)
   }
 }
-export async function scanImage(file: File) {
+// Camera and imported images go through the same validation in Scanner.
+export async function readQRImage(file: File) {
   const result = await decodeQR((await loadImage(file)).pixels)
   if (!result) throw new Error('ไม่พบ QR ในรูป ลองเลือกรูปที่เห็น QR ชัดเจน')
-  parsePromptPay(result)
   return result
 }
 export async function prepareSlip(file: File) {

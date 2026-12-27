@@ -76,3 +76,19 @@ export function demo(today: string): Data {
   ]
   return data
 }
+
+
+export function phoneDemo(today: string): Data {
+  const data = demo(today)
+  data.name = 'Golf'
+  data.opening = 250000
+  data.wallets = [
+    { name: 'บัญชีหลัก', opening: 1430000, color: '#1069dc' },
+    { name: 'เงินเที่ยว', opening: 320000, color: '#8152cc' },
+  ]
+  data.mainWallet = 'บัญชีหลัก'
+  data.goals[0].deadline = shift(today, 90)
+  data.goals[1].deadline = shift(today, 180)
+  data.entries = data.entries.map(e => ({ ...e, wallet: e.title.startsWith('กาแฟ') ? 'เงินสด' : 'บัญชีหลัก' }))
+  return data
+}

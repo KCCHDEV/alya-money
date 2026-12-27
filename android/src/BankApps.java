@@ -26,6 +26,13 @@ final class BankApps {
         }
     }
 
+    static Intent trueMoneyLink(String raw) {
+        if (raw == null || !raw.matches("https://tmn\\.app\\.link/(?:e/)?[A-Za-z0-9_-]{1,128}")) return null;
+        return new Intent(Intent.ACTION_VIEW, Uri.parse(raw))
+                .addCategory(Intent.CATEGORY_BROWSABLE)
+                .setPackage(lookup("TrueMoney"));
+    }
+
     static Intent imageIntent(String target, Uri uri, boolean view) {
         String mime = PaymentImageProvider.mime(uri);
         Intent intent = view
@@ -84,7 +91,8 @@ final class BankApps {
         boolean send = route(context, target, false) != null;
         boolean view = route(context, target, true) != null;
         if (send && view) return "both";
-        if (send || view) return "image";
+        if (view) return "viewOnly";
+        if (send) return "image";
         if (acceptsText(context, bank)) return "text";
         return context.getPackageManager().getLaunchIntentForPackage(target) == null ? "missing" : "launch";
     }

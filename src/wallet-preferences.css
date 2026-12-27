@@ -1,0 +1,53 @@
+.wallet-preferences .spread {gap:10px; flex-wrap:wrap; margin-bottom:18px}
+.wallet-preferences h2, .wallet-preferences .link, .wallet-preferences [role=status],
+.scanner .scan-preferences {display:flex; align-items:center; gap:7px; margin:0}
+.wallet-preferences h2 svg {color:var(--ink)}
+.wallet-preferences .link {min-height:36px; font-size:14px}
+.wallet-preferences .bank-profile {
+  display:grid;
+  grid-template-columns:clamp(78px,22%,132px) minmax(0,1fr);
+  align-items:center;
+  gap:clamp(14px,3vw,24px);
+  padding:18px;
+  border-radius:17px;
+  background:var(--soft);
+  background:linear-gradient(115deg,color-mix(in srgb,var(--leather) 11%,var(--surface)),var(--soft));
+}
+.bank-profile .picked-wallet {width:100%; margin:0}
+.bank-profile small {font-weight:500; color:var(--body)}
+.wallet-preferences .method-picker {grid-template-columns:minmax(0,1fr); margin:0; padding:0; background:none}
+.wallet-preferences .method-picker p, .wallet-preferences .method-picker small {margin:0; line-height:1.55}
+.wallet-preferences .method-picker select, .wallet-preferences .bank-profile select,
+.wallet-panel .method-picker select {min-width:0; max-width:100%; text-overflow:ellipsis}
+.wallet-preferences [role=status] {color:var(--ink)}
+.wallet-preferences [role=status] svg {flex-shrink:0}
+.handoff-guide {display:grid; gap:4px; background:var(--tint); color:var(--ink); border-radius:12px; padding:12px 14px; font-size:14px; line-height:1.55}
+.scanner .scan-preferences {margin:0 auto; min-height:42px; color:white; justify-content:center; font-weight:600; font-size:15px}
+.scanner .scan-notice {padding:9px 14px; margin:4px 0; border-radius:15px; background:#ffffff0d; color:#ffdbb6; line-height:1.5}
+.scanner .tmn-entry {color:#ffcd99; margin-top:6px}
+.tmn-link {display:grid; gap:16px; margin:6vh auto 0; padding:22px; border-radius:20px; background:#16233b; max-width:420px; width:100%}
+.tmn-link > svg {color:#ffaf65}
+.tmn-link label {display:grid; gap:10px; color:white; text-align:left; min-width:0}
+.tmn-link input {background:white; color:#101729; min-width:0; font-size:16px; padding:13px}
+.scanner .tmn-link p {text-align:left; margin:0; line-height:1.6}
+.scanner .tmn-link [role=alert] {color:#ffc49c}
+.direct-check {border-inline-start:3px solid #f98b34}
+.direct-check button {color:var(--ink); text-decoration:underline; justify-self:start; min-height:42px; padding:0; font-weight:600}
+.wallet-panel .confirm-action .method-picker {width:100%; text-align:left}
+.wallet-panel .confirm-action .bank-settings {color:var(--ink); font-size:14px}
+@media(max-width:540px){
+  .wallet-preferences .bank-profile {padding:12px; gap:11px; grid-template-columns:68px minmax(0,1fr)}
+  .wallet-preferences .bank-profile label {font-size:13px}
+  .wallet-preferences .bank-profile select {padding-inline:9px}
+  .wallet-preferences .spread {margin-bottom:12px}
+  .wallet-preferences .field-row {grid-template-columns:minmax(0,1fr)}
+}
+
+@media(max-height:900px) {
+  .wallet-confirm[data-scan] .confirm-summary {padding-block:3px}
+  .wallet-confirm[data-scan] .picked-wallet {width:min(36vw,17dvh); margin-bottom:6px}
+  .wallet-confirm[data-scan] .confirm-rows {margin-block:9px}
+  .wallet-confirm[data-scan] .confirm-rows > div {padding-block:clamp(6px,1.2dvh,10px)}
+  .wallet-confirm[data-scan] .confirm-action {gap:4px; padding-top:6px}
+  .wallet-confirm[data-scan] .swipe-track {margin-top:6px}
+}

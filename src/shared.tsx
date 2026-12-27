@@ -15,6 +15,7 @@ import {
 
 export const pages = {
   home: ['ภาพรวม', 'home'],
+  wallets: ['กระเป๋าของฉัน', 'wallet'],
   ledger: ['รายรับรายจ่าย', 'wallet'],
   budgets: ['งบประมาณ', 'pie'],
   goals: ['เป้าหมายการออม', 'pig'],
@@ -27,9 +28,9 @@ export const pages = {
 } as const
 export type Page = keyof typeof pages
 export type Modal =
-  | { type: 'pending' }
-  | { type: 'scan' }
-  | { type: 'entry'; value?: Entry; kind?: Kind; goalId?: string; day?: string }
+  | { type: 'purse'; original?: string }
+  | { type: 'transfer'; from?: string; to?: string; preset?: number }
+  | { type: 'entry'; value?: Entry; kind?: Kind; goalId?: string; day?: string; preset?: number; wallet?: string }
   | { type: 'task'; value?: Task; day?: string }
   | { type: 'budget'; value?: Budget }
   | { type: 'goal'; value?: Goal }

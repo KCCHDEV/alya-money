@@ -6,6 +6,7 @@ import {
   handoffHint,
   paymentApps,
   canShareText,
+  isTrueMoneyLink,
 } from '../src/device'
 import { describe, expect, test } from 'bun:test'
 import { bahtToSatang, checksum, parsePromptPay, paymentQR } from '../src/promptpay'
@@ -14,6 +15,26 @@ import { blank, dataSchema } from '../src/model'
 import { importBackup } from '../src/receipts'
 
 // Synthetic QR fixtures only. No bank service is called.
+describe('TrueMoney short links', () => {
+  test('accepts only intact issuer short URLs', () => {
+    for (const path of ['Example_42-A', 'e/Example01']) {
+      const url = 'https://tmn.app.link/' + path
+      expect(isTrueMoneyLink(url)).toBe(true)
+      expect(() => parsePromptPay(url)).toThrow()
+    }
+  })
+  test('rejects non-issuer URLs, embedded redirects, overrides and personal details', () => {
+    for (const url of [
+      'https://tmn.app.link.invalid/Code', 'https://tmn.app.link@invalid.test/Code',
+      'https://tmn.app.link:8443/Code', 'http://tmn.app.link/Code', 'intent://tmn.app.link/Code',
+      'https://tmn.app.link/', 'https://tmn.app.link/../Code', 'https://tmn.app.link/%2fuser',
+      'https://tmn.app.link/Code?amount=1', 'https://tmn.app.link/Code#to=123',
+      'https://tmn.app.link/a?redirect=https://invalid.test', 'https://tmn.app.link/Code\nnext',
+      'https://tmn.app.link/' + 'x'.repeat(129), '000201010211',
+    ]) expect(isTrueMoneyLink(url)).toBe(false)
+  })
+})
+
 const source = '00020101021129370016A000000677010111021300000000000005802TH53037646304AB3F'
 const fixed = '00020101021129370016A000000677010111021300000000000005802TH53037645406123.4563046DCC'
 const wrap = (body: string) => body + '6304' + checksum(body + '6304')
@@ -180,6 +201,7 @@ describe('Android QR handoff', () => {
   test('passes only the selected bank, the recipient PNG and the mode to Android', () => {
     const calls: unknown[][] = []
     const device = {
+      capability: () => 'image' as const,
       send(...args: unknown[]) {
         calls.push(args)
       },
@@ -202,6 +224,7 @@ describe('Android QR handoff', () => {
   test('text mode is opt-in and transmits only the original payment payload to the chosen app', () => {
     const actions: unknown[][] = []
     const bridge = {
+      capability: () => 'both' as const,
       acceptsText: () => true,
       sendText: (bank: string, payload: string) => actions.push([bank, payload]),
       send: (bank: string) => actions.push(['normal', bank]),
@@ -255,6 +278,7 @@ describe('Android QR handoff', () => {
     const actions: unknown[][] = []
     const bridge = {
       send: () => actions.push(['unexpected share']),
+      capability: () => 'both' as const,
       viewImage: (bank: string, data: string) => actions.push([bank, data]),
       saveFile() {},
       clearRecipient() {},
@@ -318,6 +342,26 @@ describe('Android QR handoff', () => {
     )
     expect(status).toContain('รายการยังอยู่')
     expect(paymentDetails.safeParse(payment).success).toBe(true)
+  })
+  test('TrueMoney direct fails closed when support changes, the check fails or the amount is stale', () => {
+    const attempts: string[] = []
+    const reports: string[] = []
+    const bridge = {
+      send() { attempts.push('image') },
+      viewImage() { attempts.push('view') },
+      clearRecipient() {},
+      saveFile() { attempts.push('file') },
+    }
+    const p = { ...payment, bank: 'TrueMoney' as const }
+    const report = (msg: string) => reports.push(msg)
+    for (const mode of ['unknown', 'text', 'launch', 'missing'] as const)
+      launch(p, 'auto', qr, report, { ...bridge, capability: () => mode })
+    launch(p, 'auto', qr, report, bridge)
+    launch(p, 'auto', qr, report, { ...bridge, capability: () => { throw Error() } })
+    launch(p, 'view', qr, report, { ...bridge, capability: () => 'image' })
+    launch({ ...p, amount: p.amount + 1 }, 'auto', qr, report, { ...bridge, capability: () => 'both' })
+    expect(attempts).toEqual([])
+    expect(reports).toEqual(Array(8).fill(handoffMessages.unavailable))
   })
   test('keeps Android package visibility and callbacks in sync without Internet or storage permissions', () => {
     const source = (path: string) => readFileSync(new URL('../android/' + path, import.meta.url), 'utf8')

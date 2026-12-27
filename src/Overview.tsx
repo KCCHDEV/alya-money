@@ -8,23 +8,27 @@ import {
   Moon,
   NotebookPen,
   Plus,
-  ScanLine,
+  PiggyBank,
+  ChevronRight,
+  Eye, EyeOff, ArrowDownLeft, ArrowUpRight, ArrowRightLeft,
   Search,
   Settings2,
   Sun,
   WalletCards,
   X,
 } from 'lucide-react'
-import { byDate, byMonth, thaiDate, money, savings, spent, sumKind } from './model'
-import { pages, PanelHead, Progress, SeeAll, useApp, type Page } from './shared'
-import { Metrics, Recent, Ledger, Goals, Budgets, Reports } from './Finance'
+import { byDate, byMonth, thaiDate, money, savings, spent, sumKind, summary, walletBooks } from './model'
+import { Art, pages, PanelHead, Progress, SeeAll, useApp, type Page } from './shared'
+import { Recent, Ledger, Goals, Budgets, Reports } from './Finance'
 import { Calendar, Habits, Tasks, TodayTasks, Notes } from './Life'
 import { Chart } from './Chart'
 import { alerts } from './Dialogs'
 import { Settings } from './Settings'
+import { Purses } from './Purses'
 
 const views = {
   ledger: Ledger,
+  wallets: Purses,
   budgets: Budgets,
   goals: Goals,
   reports: Reports,
@@ -60,6 +64,7 @@ export function Details({ page, children }: { page: Exclude<Page, 'home'>; child
 const links = [
   ['overview', 'ภาพรวม', LayoutDashboard],
   ['wallet', 'กระเป๋าเงิน', WalletCards],
+  ['goals', 'เงินออม', PiggyBank],
   ['finance', 'การเงิน', ChartNoAxesCombined],
   ['daily', 'ชีวิตประจำวัน', CalendarDays],
 ] as const
@@ -106,7 +111,7 @@ export function Header() {
               key={id}
               data-target={id}
               onClick={() =>
-                id === 'wallet' ? open(data.pending ? { type: 'pending' } : { type: 'scan' }) : jump(id)
+                id === 'wallet' ? go('wallets') : id === 'goals' ? go('goals') : jump(id)
               }
             >
               <Icon size={18} />
@@ -231,7 +236,11 @@ function Journal() {
   )
 }
 export function Home() {
-  const { data, today, open, go, masked } = useApp()
+  const { data, today, open, go, masked, toggleMask } = useApp()
+  const stats = summary(data,today)
+  const goal = data.goals.find(g => savings(data.entries, g.id) < g.target) ?? data.goals[0]
+  const saved = goal ? savings(data.entries,goal.id) : 0
+  const amount = (n: number) => masked ? '••••' : money(n, true)
   return (
     <>
       <section className="welcome" id="overview">
@@ -242,16 +251,11 @@ export function Home() {
             {thaiDate(today, { weekday: 'long', day: 'numeric', month: 'short', year: '2-digit' })}
           </p>
           <div className="actions home-actions">
-            <button
-              className="btn primary"
-              onClick={() => open(data.pending ? { type: 'pending' } : { type: 'scan' })}
-            >
-              {data.pending ? <WalletCards /> : <ScanLine />}
-              {data.pending ? 'แนบสลิป' : 'สแกนจ่าย'}
+            <button className="btn primary" onClick={() => open({ type: 'entry' })}>
+              <Plus /> เพิ่มรายการ
             </button>
-            <button className="btn" onClick={() => open({ type: 'entry' })}>
-              <Plus />
-              เพิ่มรายการ
+            <button className="btn" onClick={() => open(goal ? { type: 'entry', kind:'save', goalId:goal.id } : { type:'goal' })}>
+              <PiggyBank /> ออมเงิน
             </button>
             <button
               className="btn quick-task"
@@ -265,23 +269,39 @@ export function Home() {
           </div>
         </div>
       </section>
-      <Metrics />
-      {data.pending && (
-        <button className="pending-banner panel" onClick={() => open({ type: 'pending' })}>
-          <WalletCards size={24} />
-          <span>
-            <b>รอแนบสลิป</b>
-            <small>
-              {data.pending.title} · {masked ? '••••' : money(data.pending.amount, true)}
-            </small>
-          </span>
-          <span>เปิดรายการ</span>
-        </button>
-      )}
+      <section className="balance-ticket" aria-label="สรุปเงิน">
+        <div className="spread">
+          <button className="mask-amount" onClick={toggleMask}>
+            เงินที่ใช้ได้ {masked ? <EyeOff size={16} /> : <Eye size={16} />}
+          </button>
+          <button className="to-books" onClick={() => go('wallets')}><WalletCards size={16} /> {walletBooks(data).length} กระเป๋า <ChevronRight size={14} /></button>
+        </div>
+        <div className="balance-line">
+          <button className="balance-value" onClick={() => go('ledger')} key={stats.available}>{amount(stats.available)}</button>
+          <button className="quick-transfer" onClick={() => open({ type:'transfer' })}><ArrowRightLeft size={16}/> โอนเงิน</button>
+        </div>
+        <div className="flow-pair">
+          <button onClick={() => open({ type:'entry', kind:'income' })}>
+            <ArrowDownLeft size={20} /><span>รายรับเดือนนี้<b>{amount(stats.income)}</b></span>
+          </button>
+          <button onClick={() => open({ type:'entry', kind:'expense' })}>
+            <ArrowUpRight size={20} /><span>รายจ่ายเดือนนี้<b>{amount(stats.expense)}</b></span>
+          </button>
+        </div>
+      </section>
+      <button className="saving-teaser" onClick={() => go('goals')}>
+        <Art name="pig" size={49} />
+        <span>
+          <span className="spread"><b>{goal?.title ?? 'ตั้งเป้าหมายออมเงิน'}</b><strong>{goal ? Math.min(100, Math.floor(saved / goal.target * 100)) + '%' : ''}</strong></span>
+          <Progress value={goal ? saved / goal.target : 0} />
+          <small>{goal ? (masked ? '••••' : money(saved) + ' จาก ' + money(goal.target)) : 'เริ่มจากเงินก้อนเล็ก ๆ วันนี้'}</small>
+        </span>
+        <ChevronRight size={18} />
+      </button>
       <section id="finance" className="summary-grid">
         <div className="summary-col">
-          <Chart />
           <Recent />
+          <Chart />
         </div>
         <div className="summary-col">
           <Plan />

@@ -3,6 +3,7 @@ import { satang } from './model'
 import { PageHead, useApp } from './shared'
 import { backupFile, read } from './store'
 import { exportBackup, importBackup } from './receipts'
+import { WalletPreferences } from './WalletPreferences'
 
 export function Settings() {
   const { data, commit, dark, toggleTheme, open, notify } = useApp()
@@ -18,6 +19,7 @@ export function Settings() {
   return (
     <>
       <PageHead page="settings" />
+      <WalletPreferences />
       <section className="panel padded">
         <div className="spread">
           <h2>โปรไฟล์</h2>
@@ -48,7 +50,7 @@ export function Settings() {
               <input required name="name" maxLength={30} defaultValue={data.name} />
             </label>
             <label>
-              ยอดเงินตั้งต้น (บาท)
+              ยอดตั้งต้นกระเป๋าเงินสด (บาท)
               <input
                 name="opening"
                 type="number"
@@ -60,7 +62,7 @@ export function Settings() {
               />
             </label>
           </div>
-          <small>ยอดเงินคงเหลือคำนวณจากยอดตั้งต้น บวกรายรับ ลบรายจ่าย และหักเงินที่โอนไปออม</small>
+          <small>ยอดเงินที่ใช้ได้รวมทุกกระเป๋า หักเงินที่กันไว้ในเป้าหมายออมแล้ว</small>
           <button className="btn primary">บันทึกการตั้งค่า</button>
         </form>
       </section>

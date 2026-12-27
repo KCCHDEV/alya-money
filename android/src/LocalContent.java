@@ -3,6 +3,7 @@ package dev.kcch.alya.money;
 import android.content.res.AssetManager;
 import android.net.Uri;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -17,9 +18,20 @@ final class LocalContent extends WebViewClient {
             + "script-src 'self'; font-src 'self'; img-src 'self' data: blob:; media-src blob:; "
             + "manifest-src 'self'; frame-src 'none'; base-uri 'none'; form-action 'none'";
     private final AssetManager assets;
+    private final Runnable onLoadFailed;
 
-    LocalContent(AssetManager assets) {
+    LocalContent(AssetManager assets, Runnable onLoadFailed) {
         this.assets = assets;
+        this.onLoadFailed = onLoadFailed;
+    }
+
+    // The HTML startup message cannot help when the document itself fails.
+    @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+        if (request.isForMainFrame()) onLoadFailed.run();
+    }
+
+    @Override public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse response) {
+        if (request.isForMainFrame()) onLoadFailed.run();
     }
 
     private String mime(String path) {
@@ -49,7 +61,8 @@ final class LocalContent extends WebViewClient {
             String type = mime(path);
             if (type != null && !path.contains("..") && path.matches("[a-zA-Z0-9_./-]+")) {
                 try {
-                    return new WebResourceResponse(type, null, 200, "OK",
+                    String charset = type.startsWith("text/") || path.endsWith(".webmanifest") ? "UTF-8" : null;
+                    return new WebResourceResponse(type, charset, 200, "OK",
                             Collections.singletonMap("Content-Security-Policy", CSP), assets.open(path));
                 } catch (IOException missing) {
                     // An absent local asset must never fall through to a network request.

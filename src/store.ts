@@ -1,7 +1,10 @@
 import { android } from './device'
 import { blank, dataSchema, dateKey, type Data } from './model'
 
-export const slot = 'alya:personal:v1'
+import { phoneDemo } from './demo'
+
+export const phonePreview = !!import.meta.env?.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).get('preview') === 'phone'
+export const slot = phonePreview ? 'alya:playground:v1' : 'alya:personal:v1'
 export function read(key: string) {
   try {
     return localStorage.getItem(key)
@@ -12,7 +15,7 @@ export function read(key: string) {
 
 export function loadSpace() {
   const raw = read(slot)
-  const initial = blank()
+  const initial = raw === null && phonePreview ? phoneDemo(dateKey()) : blank()
   if (raw === null) return { data: initial, raw, invalid: false }
   try {
     return { data: dataSchema.parse(JSON.parse(raw)), raw, invalid: false }

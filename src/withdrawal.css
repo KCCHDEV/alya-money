@@ -1,0 +1,169 @@
+/* Hold the hit area still while the painted pig moves with the pointer. */
+.cash-scene .shake-grip {
+  position: absolute;
+  top: 1%;
+  width: 62%;
+  left: 19%;
+  aspect-ratio: 264/194;
+  z-index: 2;
+  cursor: grab;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.shake-grip .pig-art {
+  width: 100%;
+  left: 0;
+  top: 0;
+  transform-origin: 50% 60%;
+  transform: translate(var(--slide-x, 0), var(--rise, 0)) rotate(var(--tilt, 0deg));
+}
+.shake-grip .pig-art > ellipse { display: none }
+.shake-arrow {
+  position: absolute;
+  top: 18%;
+  height: 11%;
+  width: 11%;
+  color: var(--ink);
+  stroke-width: 2.6;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  padding: 1.5%;
+  box-shadow: 0 5px 15px #23478412;
+}
+.shake-left { left: 3.5%; --travel: -15% }
+.shake-right { right: 3.5%; --travel: 15% }
+[data-direction="-1"] .shake-left, [data-direction="1"] .shake-right { visibility: hidden }
+[data-direction="-1"] .shake-right, [data-direction="1"] .shake-left {
+  background: #1564ee;
+  color: white;
+}
+:is([data-phase=drag], [data-phase=ready]) .shake-grip { cursor: grabbing }
+:is([data-phase=ready], [data-phase=posted]) .shake-arrow { visibility: hidden }
+[data-phase=posted] .shake-grip { pointer-events: none }
+.cash-scene .pig-sky i:nth-child(2) { left: 14%; top: 6% }
+.cash-scene .pig-sky i:nth-child(3) { left: 80%; top: 3% }
+.cash-scene .pig-sky i:nth-child(1) { top: 47%; left: 19% }
+.cash-scene .pig-sky i:nth-child(4) { top: 49%; left: 77% }
+.cash-scene .pig-sky i:nth-child(5) { top: 74%; left: 10% }
+.coin-path {
+  position: absolute;
+  inset: 47% 49% 38%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.coin-path i { width: 100%; aspect-ratio: 1; border-radius: 50%; background: var(--accent); opacity: .5 }
+.coin-path i:nth-child(2) { animation-delay: .14s }
+.coin-path i:nth-child(3) { animation-delay: .28s }
+[data-phase=ready] .coin-path i { background: #fcad10; opacity: 1 }
+[data-phase=posted] .coin-path { display: none }
+
+.cash-pocket {
+  position: absolute;
+  width: 46%;
+  aspect-ratio: 1/.685;
+  bottom: 2.4%;
+  left: 27%;
+  container-type: inline-size;
+  transform-origin: bottom center;
+}
+.cash-pocket .wallet-credit b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+[data-phase=ready] .cash-pocket {
+  filter: drop-shadow(0 0 12px #ffba30a8);
+  transform: scale(1.05);
+}
+/* Start behind the pig and clip at the front lip of the actual wallet. */
+.cash-stream {
+  bottom: 70%;
+  inset-inline: 0;
+  height: 130%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.cash-stream > span {
+  position: absolute;
+  top: -10%;
+  left: 39%;
+  width: 22%;
+  aspect-ratio: 1;
+  opacity: 0;
+}
+.cash-stream .pig-baht {
+  font-size: 12cqw;
+  border-width: 1px;
+  box-shadow: inset 0 1px #fffed1, 0 2px #e68b0c, 0 4px 6px #d6791938;
+  text-shadow: 0 1px #ffef89;
+}
+.cash-stream .pig-baht::before { border-width: 1px }
+.cash-scene .pig-pop { top: 73%; z-index: 1 }
+.cash-gain {
+  position: absolute;
+  top: 48%;
+  left: 50%;
+  translate: -50% 0;
+  max-width: 100%;
+  white-space: nowrap;
+  font-size: clamp(15px, 4.6vw, 21px);
+  color: #07583f;
+  background: #cbffed;
+  border: 1px solid #76e3bf;
+  border-radius: 30px;
+  padding: 2px 14px;
+  box-shadow: 0 4px 16px #08866a21;
+}
+[data-kind=withdraw] .pig-hint { max-width: 100%; white-space: nowrap; text-overflow: ellipsis; overflow: hidden }
+[data-kind=withdraw] .pig-from { border-color: color-mix(in srgb, var(--border), var(--accent) 12%) }
+[data-kind=withdraw]:is([data-phase=drag],[data-phase=ready]) .switch-wallet:disabled {
+  visibility: visible;
+  opacity: .35;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .shake-arrow { animation: steer-pig 1.3s ease-in-out infinite }
+  .coin-path i { animation-name: flow-dot; animation-duration: 1.2s; animation-iteration-count: infinite }
+  .shake-grip .pig-art { transition: transform .36s var(--spring) }
+  :is([data-phase=drag],[data-phase=ready]) .shake-grip .pig-art { transition: none }
+  .cash-pocket { animation: unpack-pocket .32s var(--spring); transition: transform .18s }
+  [data-phase=posted] .shake-grip .pig-body { animation: empty-pig 1.26s ease-in-out both }
+  [data-phase=posted] .cash-pocket { animation: collect-coins .67s var(--impact) ease-out }
+  .cash-stream > span { animation: fall-to-wallet var(--flight) var(--wait) cubic-bezier(.28,.02,.7,.4) both }
+  .cash-stream .pig-baht { animation: coin-tumble var(--flight) var(--wait) linear both }
+  .cash-scene .pig-pop i::before { animation-delay: var(--impact) }
+  .cash-scene .pig-pop i:nth-child(even)::before { animation-delay: var(--last) }
+  .cash-gain { animation: gain-pulse .55s var(--last) var(--spring) both }
+  [data-kind=withdraw] .pig-progress i { transition-delay: .55s }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shake-grip .pig-art { transform: translateX(var(--slide-x, 0)) }
+  .cash-stream, .cash-scene .pig-pop { display: none }
+}
+@keyframes unpack-pocket { from { opacity: 0; transform: translateY(10%) scale(.94) } }
+@keyframes steer-pig { 45% { transform: translateX(var(--travel)) } }
+@keyframes flow-dot { 0%, 85%, 100% { opacity: .2 } 40% { opacity: 1; transform: scale(1.3) } }
+@keyframes empty-pig {
+  0%, 100% { transform: none }
+  12%, 40% { transform: translate(4%, -7%) rotate(9deg) }
+  25%, 54% { transform: translate(-4%, -5%) rotate(-9deg) }
+  72% { transform: translateY(-7%) scale(1.03,.96) }
+  89% { transform: scale(.98,1.03) }
+}
+@keyframes fall-to-wallet {
+  0% { opacity: 1; transform: translate(0,0) }
+  55% { transform: translate(calc(var(--lane) * 140%), 220%) }
+  100% { opacity: 1; transform: translate(calc(var(--lane) * 90%), 455%) }
+}
+@keyframes coin-tumble {
+  from { transform: rotate(-18deg) rotateY(0) }
+  to { transform: rotate(24deg) rotateY(360deg) }
+}
+@keyframes collect-coins {
+  0%, 38%, 76%, 100% { transform: none }
+  13%, 54%, 86% { transform: scale(1.04, .95) }
+  26%, 67% { transform: scale(.99, 1.03) }
+}
+@keyframes gain-pulse {
+  from { opacity: 0; transform: translateY(130%) scale(.55) }
+  to { opacity: 1; transform: none }
+}

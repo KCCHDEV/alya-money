@@ -1,11 +1,12 @@
 import { dataSchema, uid, type Data } from './model'
+import { phonePreview } from './store'
 
 // Keep large images outside localStorage. The ledger points to an immutable receipt id.
 let database: Promise<IDBDatabase> | undefined
 function openDB() {
   if (!database)
     database = new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open('alya-money', 1)
+      const request = indexedDB.open(phonePreview ? 'alya-money-playground' : 'alya-money', 1)
       request.onupgradeneeded = () => request.result.createObjectStore('slips')
       request.onsuccess = () => resolve(request.result)
       request.onerror = () => reject(request.error)

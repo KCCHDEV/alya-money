@@ -33,7 +33,7 @@ export function Chart({ initial = 7 }: { initial?: number }) {
   const { data, today, masked, go, open } = useApp()
   const [range, setRange] = useState(initial)
   const [hover, setHover] = useState<number | null>(null)
-  const id = useId().replaceAll(':', '')
+  const id = useId().replace(/:/g, '')
   const points = series(data.entries, today, range)
   const max = Math.max(100, ...points.map((p) => Math.max(p.expense, p.income)))
   const unit = 10 ** Math.floor(Math.log10(max / 4))

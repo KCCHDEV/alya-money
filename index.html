@@ -10,7 +10,17 @@
     <title>ALYA Money • การเงินและชีวิตประจำวัน</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div role="status" style="text-align:center;padding:20vh 24px;font:16px/1.6 system-ui;color:#1d355a;background:#f4f8ff;min-height:100vh;box-sizing:border-box">
+        <img src="./alya/icon-192-lite.webp" width="74" height="74" alt="" />
+        <h2>กำลังเปิด ALYA Money</h2>
+        <div style="animation:alya-retry .2s 5s backwards">
+          <p>หากโหลดค้าง ให้ลองเปิดใหม่หรืออัปเดต Android System WebView</p>
+          <a href="./index.html" style="color:#1554d6">ลองอีกครั้ง</a>
+        </div>
+      </div>
+    </div>
+    <style>@keyframes alya-retry{from{visibility:hidden;opacity:0}to{visibility:visible;opacity:1}}</style>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
