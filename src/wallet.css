@@ -1,0 +1,162 @@
+/* Personal overview */
+.personal-header {padding:0}
+.top-inner,.page-home {width:100%;max-width:1240px;margin:auto;padding-inline:var(--pad)}
+.top-inner,.section-nav,.section-nav button,.bank-settings,.bank-select,.wallet-error,.wallet-success,.slip-box,.swipe-track,.swipe-knob,.swipe-text,.slip-file,.goals-quick,.goal-quick,.plan-summary {display:flex;align-items:center}
+.personal-header .logo {width:auto;padding:0}
+.top-inner {gap:clamp(15px,4vw,70px)}
+.section-nav {gap:6px}
+.section-nav button {gap:7px;border-radius:10px;color:var(--body);font-weight:600;padding:10px 14px;white-space:nowrap}
+.section-nav button:hover {background:var(--soft)}
+.section-nav button[aria-current=location] {color:var(--ink);background:var(--tint)}
+.personal-header .top-actions {margin-left:auto}
+.page-home>section {scroll-margin-top:calc(var(--top) + 17px)}
+.page-home>.welcome {min-height:clamp(175px,16cqw,200px);padding-block:18px}
+.page-home .welcome h1 {font-size:clamp(28px,3cqw,38px)}
+.page-home .welcome p {margin:4px 0 14px}
+.page-home .metrics {padding-block:18px}
+.summary-grid {display:grid;gap:var(--gap);grid-template-columns:1.18fr 1fr}
+.summary-col {min-width:0;display:flex;flex-direction:column;gap:var(--gap)}
+.summary-col>.panel {flex:auto}
+#daily {grid-template-columns:repeat(3,minmax(0,1fr))}
+#daily .today-tasks .empty {min-height:100px}
+.summary-col .chart {min-height:295px}
+.money-plan {display:flex;flex-direction:column;gap:18px}
+.money-plan .panel-head {margin-bottom:0}
+.plan-summary {gap:14px}
+.plan-summary button {flex:1;display:grid;gap:5px;background:var(--soft);color:var(--muted);font-size:13px;border-radius:14px;padding:15px;text-align:left}
+.plan-summary b {font-size:20px}
+.plan-progress .spread {margin-bottom:10px;font-size:14px}
+.goal-quick,.journal-note {width:100%;text-align:left;padding:10px 0;border-bottom:1px solid var(--line);gap:9px;justify-content:space-between}
+.journal-note>* {display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.summary-grid .actions {margin-top:16px}
+.summary-grid .actions .btn {padding:8px 12px;font-size:14px}
+.details {width:min(93vw,970px);max-height:91dvh;background:var(--bg)}
+.details-content {padding:25px;position:relative}
+.close-detail {position:absolute;right:18px;top:30px;background:var(--surface);border:1px solid var(--border);z-index:2}
+.detail-page {display:flex;flex-direction:column;gap:18px;container:desk/inline-size}
+.detail-page .page-head {padding-right:48px;min-height:44px}
+.detail-page.page-settings .panel {max-width:none}
+.details .chart {min-height:300px}
+.slip-mark {color:var(--ink)}
+.slip-mark svg {display:inline-block;vertical-align:middle}
+.slip-view {padding:12px;background:var(--tint);border-radius:12px;color:var(--ink)}
+.slip-view summary {cursor:pointer;overflow-wrap:anywhere}
+.slip-view img {display:block;margin:16px auto;max-width:100%;max-height:60vh;object-fit:contain}
+
+/* Wallet and payment form */
+.wallet-panel {position:relative}
+.wallet-panel .panel-head {margin-bottom:16px}
+.bank-settings {gap:6px;color:var(--muted);font-size:14px;padding:6px 0}
+.bank-settings:hover,.bank-settings.chosen {color:var(--ink)}
+.method-picker label {display:grid;gap:6px;min-width:0;color:var(--body);font-size:14px;font-weight:600}
+.method-picker select {font-size:15px;min-height:45px;color:var(--text)}
+.method-picker {display:grid;grid-template-columns:minmax(230px,28%) 1fr;gap:8px 24px;padding:16px;border-radius:14px;background:var(--soft);margin-bottom:15px;align-items:center}
+.method-picker small {grid-column:1/-1}
+.method-picker p {font-size:14px}
+.wallet-error,.wallet-success {font-size:14px;color:var(--red);gap:8px;justify-content:center;margin-top:12px;overflow-wrap:anywhere}
+.wallet-success {color:var(--green);margin:0 0 12px;padding:2px 8px;background:var(--soft);border-radius:12px}
+.wallet-success .icon {margin-left:auto}
+
+/* Camera, QR handoff and receipt */
+.camera-view {position:relative;background:#0c1220;border-radius:18px;overflow:hidden;margin:10px 0}
+.camera-view video {width:100%;height:min(43dvh,378px);display:block;object-fit:cover}
+.camera-view i {position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(60%,30dvh);aspect-ratio:1;box-shadow:0 0 0 300px #0005;border:2px solid white;border-radius:16px}
+.scanner .actions {justify-content:center}
+.pending {display:grid;gap:24px;grid-template-columns:minmax(0,1.2fr) minmax(320px,1fr);align-items:center}
+.recipient-hint,.transfer-path,.transfer-path span,.recipient-number,.send-actions {display:flex;align-items:center;gap:9px}
+.recipient-hint {flex:1;font-weight:600;color:var(--body)}
+.recipient-hint svg {color:var(--ink)}
+.transfer-path,.send-actions {flex-wrap:wrap}
+.transfer-path span {background:var(--tint);border-radius:10px;gap:6px;padding:8px 10px;color:var(--ink);font-weight:600}
+.pending .pay-detail {gap:10px}
+.pay-detail .send-actions .btn {font-size:13px;padding:7px 10px;min-height:36px}
+.pay-detail .send-actions svg {width:16px;height:16px}
+.recipient-number {margin-top:6px}
+.pending .recipient-number .link {margin-top:0}
+.pay-detail {display:grid;gap:6px;font-size:14px;color:var(--body);overflow-wrap:anywhere}
+.pay-detail strong {font-size:29px;line-height:1.2;color:var(--ink);font-weight:700}
+.pay-detail>b {font-size:17px}
+.pay-detail summary {cursor:pointer;font-size:13px}
+.pay-detail .link {margin-top:8px;font-size:13px;justify-self:start}
+.slip-box {flex-direction:column;gap:11px;padding:15px;border-radius:16px;background:var(--soft);text-align:center;min-width:0}
+.slip-file {flex-direction:column;gap:9px;cursor:pointer;color:var(--ink);background:var(--surface);border:1.5px dashed var(--border);padding:15px;justify-content:center;width:100%;border-radius:12px;min-height:103px;position:relative;font-weight:600}
+.slip-file:hover,.slip-file:focus-within {border-color:var(--accent)}
+.slip-file img {max-height:205px;max-width:100%;object-fit:contain}
+.slip-file input {position:absolute;inset:0;opacity:0;cursor:pointer}
+.slip-box small {font-size:12px}
+.confirm-cancel .actions {justify-content:center;margin-top:18px}
+@media(max-width:980px){
+  .top-inner {gap:12px;justify-content:space-between}
+  .section-nav button {font-size:14px;padding-inline:10px}
+  .personal-header .top-actions {margin-left:0;gap:8px}
+  .pending {grid-template-columns:1fr;gap:16px}
+  .slip-box {grid-column:1/-1}
+  #daily {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .journal {grid-column:1/-1}
+}
+@media(max-width:835px){
+  .page-home {padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+  .personal-header .section-nav {position:fixed;bottom:0;background:var(--surface);width:100%;justify-content:space-evenly;padding:6px 8px calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--border);left:0;gap:0}
+  .section-nav button {display:flex;flex:1;flex-direction:column;gap:3px;justify-content:center;font-size:12px;padding:6px}
+  .section-nav button[aria-current=location] {background:none}
+  .section-nav button svg {width:21px;height:21px}
+  .toast {bottom:calc(82px + env(safe-area-inset-bottom))}
+  .summary-grid,#daily {grid-template-columns:1fr}
+  .details-content {padding:16px}
+  .close-detail {top:18px;right:14px}
+}
+@media(max-width:620px){
+  .page-home .welcome h1 {font-size:clamp(20px,5.9cqw,28px)}
+  .page-home .welcome {min-height:175px}
+  .page-home .metrics {padding-block:15px}
+  .personal-header .top-actions {gap:2px}
+  .bank-settings {font-size:12px}
+  .method-picker {grid-template-columns:1fr;padding:12px}
+  .pending {gap:13px}
+  .pay-detail {gap:6px;font-size:13px}
+  .transfer-path {gap:4px;font-size:12px}
+  .transfer-path span {padding:6px}
+  .pending .pay-detail {gap:7px}
+  .recipient-hint {font-size:13px;line-height:1.3}
+  .transfer-path span svg {display:none}
+  .pay-detail strong {font-size:21px}
+  .pay-detail>b {font-size:15px}
+  .pay-detail small {font-size:12px}
+  .details {width:96vw}
+  .detail-page .page-head {flex-wrap:wrap;gap:10px;padding-right:36px}
+  .detail-page .page-head h1 {font-size:18px}
+  .detail-page .page-head .art {display:none}
+  .detail-page .page-head .btn {font-size:13px;padding:7px}
+  .slip-box {padding:12px}
+}
+@media(max-width:374px){
+  .personal-header .top-actions {gap:0}
+  .top-inner {gap:0}
+  .personal-header .circle {width:30px}
+  .bank-settings {font-size:11px}
+  .wallet-panel .panel-head .art {display:none}
+  .wallet-panel .panel-head h2 {font-size:16px}
+}
+.slip-box {scroll-margin-block:calc(var(--top) + 10px) calc(85px + env(safe-area-inset-bottom))}
+@media (max-width:835px) {
+  .top.personal-header {padding-top:env(safe-area-inset-top);height:calc(var(--top) + env(safe-area-inset-top))}
+  .page-home>section {scroll-margin-top:calc(var(--top) + 12px + env(safe-area-inset-top))}
+  .slip-file img {max-height:145px}
+}
+.change-bank {display:flex;gap:12px;align-items:center}
+.change-bank select {width:auto;max-width:58%;min-height:36px;padding:6px;font-size:14px}
+
+.toast {pointer-events:none}
+.details .toast {position:sticky;bottom:10px;left:0;margin:0 auto 10px;transform:none;max-width:92%}
+
+.fields .entry-confirm {display:grid;grid-template-columns:minmax(0,1fr);gap:9px;margin-top:1px;padding-top:16px}
+
+/* Entry sheet and wallet selection */
+.entry-amount {position:relative}
+.entry-amount input[readonly] {background:var(--tint);color:var(--ink)}
+.pending-banner {display:flex;align-items:center;gap:14px;text-align:left;padding-block:12px;color:var(--ink)}
+.pending-banner small {display:block;overflow-wrap:anywhere}
+.pending-banner>span:last-child {margin-left:auto;white-space:nowrap}
+.wallet-panel {outline:none}
+.wallet-panel .pending {grid-template-columns:minmax(0,1fr);gap:12px;margin-top:10px}
+.wallet-panel .method-picker {grid-template-columns:minmax(0,1fr);gap:10px;font-size:13px;margin:4px 0;padding:12px}

@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.DS_Store
+.env*
+*.local
+*.tsbuildinfo
+alya-backup-*.json
+.android-local/
+android/build/
+*.p12
+*.jks
+*.apk
+*.idsig
